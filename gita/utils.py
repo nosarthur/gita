@@ -83,14 +83,19 @@ def get_context() -> Union[Path, None]:
         # The context is set to be the group with minimal distance to cwd
         candidate = None
         min_dist = MAX_INT
+        repos = get_repos()
         for gname, prop in get_groups().items():
-            rel = get_relative_path(Path.cwd(), prop["path"])
-            if rel is None:
-                continue
-            d = len(rel)
-            if d < min_dist:
-                candidate = gname
-                min_dist = d
+            for rname in prop.get("repos", []):
+                repo_prop = repos.get(rname)
+                if not repo_prop:
+                    continue
+                rel = get_relative_path(Path.cwd(), repo_prop["path"])
+                if rel is None:
+                    continue
+                d = len(rel)
+                if d < min_dist:
+                    candidate = gname
+                    min_dist = d
         if not candidate:
             ctx = None
         else:
