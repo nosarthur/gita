@@ -1,6 +1,7 @@
 import pytest
 import asyncio
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch, mock_open
 
@@ -277,6 +278,17 @@ def test_async_output(capfd):
         out
         == "myrepo: 0\nmyrepo: 0\n\nmyrepo: 1\nmyrepo: 1\n\nmyrepo: 2\nmyrepo: 2\n\nmyrepo: 3\nmyrepo: 3\n\n"
     )
+
+
+def test_async_output_non_utf8(capsys):
+    cmd = [
+        sys.executable,
+        "-c",
+        r"import sys; sys.stdout.buffer.write(b'caf\xc3\xa9 \xc7'); sys.stderr.buffer.write(b'\xff')",
+    ]
+    utils.exec_async_tasks([utils.run_async("myrepo", ".", cmd)])
+
+    assert capsys.readouterr().out == "myrepo: café \\xc7\nmyrepo: \\xff\n"
 
 
 def test_is_git(tmpdir):
